@@ -1,0 +1,382 @@
+# <!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Juego Matemático</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, sans-serif;
+}
+
+body{
+    background:#0f172a;
+    color:white;
+    min-height:100vh;
+}
+
+header{
+    background:#111827;
+    padding:20px;
+    text-align:center;
+}
+
+header h1{
+    color:#38bdf8;
+}
+
+.container{
+    width:90%;
+    max-width:700px;
+    margin:auto;
+    margin-top:30px;
+}
+
+.card{
+    background:#1e293b;
+    padding:25px;
+    border-radius:15px;
+    margin-bottom:20px;
+}
+
+input{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    margin-top:10px;
+    margin-bottom:15px;
+    font-size:16px;
+}
+
+button{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    background:#38bdf8;
+    color:white;
+    font-size:16px;
+    cursor:pointer;
+    transition:.3s;
+}
+
+button:hover{
+    background:#0284c7;
+}
+
+.question{
+    font-size:40px;
+    text-align:center;
+    margin:25px 0;
+}
+
+.hidden{
+    display:none;
+}
+
+.correct{
+    color:#22c55e;
+    margin-top:10px;
+}
+
+.wrong{
+    color:#ef4444;
+    margin-top:10px;
+}
+
+.ranking-user{
+    background:#334155;
+    padding:15px;
+    border-radius:10px;
+    margin-top:10px;
+}
+
+footer{
+    text-align:center;
+    padding:20px;
+    color:#94a3b8;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Juego Matemático</h1>
+</header>
+
+<div class="container">
+
+    <!-- LOGIN -->
+
+    <div class="card" id="loginCard">
+
+        <h2>Ingresar</h2>
+
+        <input
+            type="text"
+            id="username"
+            placeholder="Tu nombre"
+        >
+
+        <button onclick="login()">
+            Entrar al Juego
+        </button>
+
+    </div>
+
+    <!-- JUEGO -->
+
+    <div class="card hidden" id="gameCard">
+
+        <h2 id="playerName"></h2>
+
+        <h3>
+            Puntos:
+            <span id="score">0</span>
+        </h3>
+
+        <div class="question" id="question">
+            5 + 5
+        </div>
+
+        <input
+            type="number"
+            id="answer"
+            placeholder="Respuesta"
+        >
+
+        <button onclick="checkAnswer()">
+            Responder
+        </button>
+
+        <p id="message"></p>
+
+    </div>
+
+    <!-- RANKING -->
+
+    <div class="card">
+
+        <h2>Ranking</h2>
+
+        <div id="rankingList"></div>
+
+    </div>
+
+</div>
+
+<footer>
+    Creador Nicolas
+</footer>
+
+<script>
+
+let currentUser = "";
+let score = 0;
+let currentAnswer = 0;
+
+function login(){
+
+    const username =
+        document.getElementById("username").value;
+
+    if(username.trim() === ""){
+        alert("Ingresa un nombre");
+        return;
+    }
+
+    currentUser = username;
+
+    // Buscar si el usuario ya existe
+
+    let users =
+        JSON.parse(localStorage.getItem("mathUsers")) || [];
+
+    let existingUser =
+        users.find(user => user.name === currentUser);
+
+    if(existingUser){
+
+        score = existingUser.score;
+
+    }else{
+
+        score = 0;
+
+        users.push({
+            name: currentUser,
+            score: score
+        });
+
+        localStorage.setItem(
+            "mathUsers",
+            JSON.stringify(users)
+        );
+
+    }
+
+    document.getElementById("loginCard")
+        .classList.add("hidden");
+
+    document.getElementById("gameCard")
+        .classList.remove("hidden");
+
+    document.getElementById("playerName")
+        .innerText = "Jugador: " + currentUser;
+
+    updateScore();
+
+    generateQuestion();
+
+    updateRanking();
+
+}
+
+function generateQuestion(){
+
+    let num1 =
+        Math.floor(Math.random() * 20) + 1;
+
+    let num2 =
+        Math.floor(Math.random() * 20) + 1;
+
+    let operations = ["+","-","*"];
+
+    let operation =
+        operations[
+            Math.floor(Math.random() * operations.length)
+        ];
+
+    if(operation === "+"){
+        currentAnswer = num1 + num2;
+    }
+
+    if(operation === "-"){
+        currentAnswer = num1 - num2;
+    }
+
+    if(operation === "*"){
+        currentAnswer = num1 * num2;
+    }
+
+    document.getElementById("question")
+        .innerText =
+        `${num1} ${operation} ${num2}`;
+
+}
+
+function checkAnswer(){
+
+    let userAnswer =
+        Number(
+            document.getElementById("answer").value
+        );
+
+    let message =
+        document.getElementById("message");
+
+    if(userAnswer === currentAnswer){
+
+        score += 10;
+
+        message.innerHTML = "✔ Correcto";
+
+        message.className = "correct";
+
+    }else{
+
+        score -= 5;
+
+        message.innerHTML = "✖ Incorrecto";
+
+        message.className = "wrong";
+
+    }
+
+    saveScore();
+
+    updateScore();
+
+    updateRanking();
+
+    generateQuestion();
+
+    document.getElementById("answer").value = "";
+
+}
+
+function updateScore(){
+
+    document.getElementById("score")
+        .innerText = score;
+
+}
+
+function saveScore(){
+
+    let users =
+        JSON.parse(localStorage.getItem("mathUsers")) || [];
+
+    let userIndex =
+        users.findIndex(
+            user => user.name === currentUser
+        );
+
+    if(userIndex !== -1){
+
+        users[userIndex].score = score;
+
+    }
+
+    localStorage.setItem(
+        "mathUsers",
+        JSON.stringify(users)
+    );
+
+}
+
+function updateRanking(){
+
+    let rankingList =
+        document.getElementById("rankingList");
+
+    let users =
+        JSON.parse(localStorage.getItem("mathUsers")) || [];
+
+    users.sort((a,b)=> b.score - a.score);
+
+    rankingList.innerHTML = "";
+
+    users.forEach((user,index)=>{
+
+        rankingList.innerHTML += `
+
+        <div class="ranking-user">
+
+            ${index + 1}.
+            ${user.name}
+            - ${user.score} pts
+
+        </div>
+
+        `;
+
+    });
+
+}
+
+updateRanking();
+
+</script>
+
+</body>
+</html>
